@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "An-An's Lechon Cebu",
+  "short_name": "AnAnsLechon",
+  "description": "Crispiest & tastiest authentic Cebu lechon ordering in Mandaue City, Cebu.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#b91c1c",
+  "background_color": "#1c1917",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

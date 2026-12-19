@@ -1,0 +1,196 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Menu item such as whole lechon, package, belly, food tray, or kakanin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["whole_lechon", "package", "belly", "food_tray", "kakanin"] },
+        "price": { "type": "number" },
+        "servings": { "type": "string", "maxLength": 64 },
+        "weightEstimate": { "type": "string", "maxLength": 64 },
+        "inclusions": { "type": "array" },
+        "isAvailable": { "type": "boolean" },
+        "minLeadTimeHours": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 512 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "category", "price", "isAvailable"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Registered customer profile with verified phone and address history",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 128 },
+        "primaryPhone": { "type": "string", "maxLength": 32 },
+        "alternatePhones": { "type": "array" },
+        "defaultAddress": { "type": "string", "maxLength": 256 },
+        "dateOfBirth": { "type": "string", "maxLength": 32 },
+        "occasionGreetingConsent": { "type": "boolean" },
+        "isLoyalCustomer": { "type": "boolean" },
+        "loyaltyNotes": { "type": "string", "maxLength": 512 },
+        "orderCount": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["fullName", "primaryPhone"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer lechon order with urgency classification, deposit, and legal consent",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerSnapshot": { "type": "object" },
+        "recipient": { "type": "object" },
+        "orderType": { "type": "string", "enum": ["rush", "reservation", "advance_booking"] },
+        "urgencyLevel": { "type": "string", "enum": ["critical", "due_soon", "scheduled", "normal"] },
+        "fulfillmentType": { "type": "string", "enum": ["pickup", "delivery"] },
+        "deliveryAddress": { "type": "string", "maxLength": 256 },
+        "deliveryLandmark": { "type": "string", "maxLength": 128 },
+        "deliveryFee": { "type": "number" },
+        "eventDate": { "type": "string", "maxLength": 32 },
+        "eventTime": { "type": "string", "maxLength": 16 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "depositRequired": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "orderStatus": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "policyConsent": { "type": "object" },
+        "cancellationReason": { "type": "string", "maxLength": 512 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["customerId", "orderType", "fulfillmentType", "totalAmount", "orderStatus"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Payment proof and verification entry for an order",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "paymentMethod": { "type": "string", "enum": ["gcash", "bdo", "bpi", "cash_on_pickup"] },
+        "amount": { "type": "number" },
+        "referenceNumber": { "type": "string", "maxLength": 64 },
+        "proofImageUrl": { "type": "string", "maxLength": 512 },
+        "verificationStatus": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "verifiedByStaffId": { "type": "string", "maxLength": 128 },
+        "verifiedAt": { "type": "string" },
+        "rejectionReason": { "type": "string", "maxLength": 256 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["orderId", "paymentMethod", "amount", "verificationStatus"]
+    },
+    "StatusEvent": {
+      "title": "StatusEvent",
+      "description": "Audit event for order milestone progression",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "fromStatus": { "type": "string", "maxLength": 64 },
+        "toStatus": { "type": "string", "maxLength": 64 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 256 },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["orderId", "toStatus", "updatedBy", "timestamp"]
+    },
+    "Staff": {
+      "title": "Staff",
+      "description": "Staff profile and role permissions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["super_admin", "operations_manager"] },
+        "isActive": { "type": "boolean" },
+        "canManagePrices": { "type": "boolean" },
+        "canVerifyPayments": { "type": "boolean" },
+        "canApproveCancellations": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["fullName", "email", "role", "isActive"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support or 30-min quality defect claim under RA 11967",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["order_defect_claim", "delivery_delay", "payment_issue", "modification", "general"] },
+        "status": { "type": "string", "enum": ["open", "under_review", "resolved", "rejected"] },
+        "description": { "type": "string", "maxLength": 1000 },
+        "proofImageUrl": { "type": "string", "maxLength": 512 },
+        "resolution": { "type": "string", "maxLength": 512 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["orderId", "customerId", "category", "description", "status"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Privileged staff action log",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "staffId": { "type": "string", "maxLength": 128 },
+        "staffName": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 64 },
+        "targetEntity": { "type": "string", "maxLength": 64 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "object" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["staffId", "action", "targetEntity", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "Product" },
+      "description": "Menu catalog and lechon packages"
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "Customer" },
+      "description": "Customer profiles and addresses"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "Order" },
+      "description": "Customer orders with urgency and deposits"
+    },
+    "/orders/{orderId}/payments/{paymentId}": {
+      "schema": { "$ref": "Payment" },
+      "description": "Payment proof submissions and review statuses"
+    },
+    "/orders/{orderId}/statusHistory/{eventId}": {
+      "schema": { "$ref": "StatusEvent" },
+      "description": "Timeline of status changes on an order"
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "Staff" },
+      "description": "Staff role definitions and permissions"
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "SupportTicket" },
+      "description": "Customer claims and quality support tickets"
+    },
+    "/auditLogs/{auditId}": {
+      "schema": { "$ref": "AuditLog" },
+      "description": "Audit trail for sensitive operational actions"
+    }
+  }
+}

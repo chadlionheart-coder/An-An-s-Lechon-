@@ -1,0 +1,6 @@
+{
+  "name": "An-An's Lechon",
+  "description": "Crispiest and tastiest authentic Cebu lechon, lechon packages, belly, and food trays in Mandaue City, Cebu. Fast ordering for rush events and advance reservations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connection validation
+    match /test/connection {
+      allow read: if true;
+    }
+
+    // Common security primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isStaff() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/staff/$(request.auth.uid)) ||
+        request.auth.token.email == 'chadlionheart@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Products / Menu Catalog: Publicly readable, staff writable
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isStaff();
+    }
+
+    // Customers: Isolated to owner or staff
+    match /customers/{customerId} {
+      allow get: if isOwner(customerId) || isStaff();
+      allow list: if isStaff() || (isSignedIn() && resource.data.id == request.auth.uid);
+      allow create: if isOwner(customerId) || isStaff();
+      allow update: if isOwner(customerId) || isStaff();
+      allow delete: if isStaff();
+    }
+
+    // Orders: Customer can read & create their own, staff can manage all
+    match /orders/{orderId} {
+      allow get: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow list: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
+      allow update: if isStaff() || (
+        isSignedIn() && 
+        resource.data.customerId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancellationReason', 'orderStatus', 'updatedAt'])
+      );
+      allow delete: if isStaff();
+
+      // Nested payments subcollection
+      match /payments/{paymentId} {
+        allow read: if isStaff() || (
+          isSignedIn() && 
+          get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid
+        );
+        allow create: if isStaff() || (
+          isSignedIn() && 
+          get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid
+        );
+        allow update, delete: if isStaff();
+      }
+
+      // Nested status history subcollection
+      match /statusHistory/{eventId} {
+        allow read: if isStaff() || (
+          isSignedIn() && 
+          get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid
+        );
+        allow create, update, delete: if isStaff();
+      }
+    }
+
+    // Staff profiles
+    match /staff/{staffId} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+
+    // Support tickets & defect claims
+    match /supportTickets/{ticketId} {
+      allow get: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow list: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
+      allow update: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow delete: if isStaff();
+    }
+
+    // Audit logs: Staff read/create only, immutable
+    match /auditLogs/{auditId} {
+      allow read: if isStaff();
+      allow create: if isStaff();
+      allow update, delete: if false;
+    }
+  }
+}
