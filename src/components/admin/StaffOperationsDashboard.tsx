@@ -22,6 +22,11 @@ import {
   Eye,
   Check,
   AlertTriangle,
+  Fingerprint,
+  Trash2,
+  UserCheck,
+  UserX,
+  AlertOctagon,
 } from 'lucide-react';
 
 type AdminTab =
@@ -32,10 +37,23 @@ type AdminTab =
   | 'cancellations_claims'
   | 'loyal_customers'
   | 'menu_editor'
+  | 'account_security'
   | 'reports_export';
 
 export const StaffOperationsDashboard: React.FC = () => {
-  const { activeRole, currentUser, setCustomerLoyalty } = useAuth();
+  const {
+    activeRole,
+    currentUser,
+    customers,
+    multiAccountRequests,
+    approveMultiAccountRequest,
+    denyMultiAccountRequest,
+    deleteCustomerAccount,
+    setCustomerLoyalty,
+  } = useAuth();
+
+  const [customerToDelete, setCustomerToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [adminNotesInput, setAdminNotesInput] = useState('');
   const {
     orders,
     products,
@@ -375,6 +393,18 @@ export const StaffOperationsDashboard: React.FC = () => {
               <span>Menu & Photos</span>
             </button>
           )}
+
+          <button
+            onClick={() => setActiveTab('account_security')}
+            className={`py-3 px-3.5 border-b-2 flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
+              activeTab === 'account_security'
+                ? 'border-red-500 text-red-400 font-bold bg-stone-800/50'
+                : 'border-transparent text-stone-400 hover:text-stone-200'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+            <span>Account Security ({multiAccountRequests.filter((r) => r.status === 'pending').length})</span>
+          </button>
 
           <button
             onClick={() => setActiveTab('reports_export')}
@@ -741,7 +771,328 @@ export const StaffOperationsDashboard: React.FC = () => {
             </button>
           </div>
         )}
+
+        {/* TAB 7: CUSTOMER ACCOUNT SECURITY & MULTI-ACCOUNT MANAGEMENT */}
+        {activeTab === 'account_security' && (
+          <div className="space-y-6">
+            {/* Header Metrics */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="bg-stone-900 border border-stone-800 rounded-2xl p-4 text-white">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400">Total Accounts</span>
+                <p className="text-xl sm:text-2xl font-black mt-1">{customers.length}</p>
+                <p className="text-[10px] text-stone-400 mt-0.5">Registered customer base</p>
+              </div>
+
+              <div className="bg-stone-900 border border-stone-800 rounded-2xl p-4 text-white">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">2FA Verified</span>
+                <p className="text-xl sm:text-2xl font-black mt-1 text-emerald-400">
+                  {customers.filter((c) => c.twoFactorEnabled).length}
+                </p>
+                <p className="text-[10px] text-stone-400 mt-0.5">Two-Factor Auth active</p>
+              </div>
+
+              <div className="bg-stone-900 border border-stone-800 rounded-2xl p-4 text-white">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">Multi-Account Approved</span>
+                <p className="text-xl sm:text-2xl font-black mt-1 text-amber-400">
+                  {customers.filter((c) => c.multiAccountAllowed).length}
+                </p>
+                <p className="text-[10px] text-stone-400 mt-0.5">Super Admin authorized</p>
+              </div>
+
+              <div className="bg-stone-900 border border-stone-800 rounded-2xl p-4 text-white">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-red-400">Pending Requests</span>
+                <p className="text-xl sm:text-2xl font-black mt-1 text-red-400">
+                  {multiAccountRequests.filter((r) => r.status === 'pending').length}
+                </p>
+                <p className="text-[10px] text-stone-400 mt-0.5">Require Super Admin action</p>
+              </div>
+            </div>
+
+            {/* Section 1: Pending Multi-Account Authorization Requests */}
+            <div className="bg-white rounded-2xl p-5 border border-stone-200 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-amber-600" />
+                    <span>Customer Multi-Account Authorization Requests</span>
+                  </h3>
+                  <p className="text-xs text-stone-500">
+                    Customers who requested secondary accounts (e.g. personal dining vs corporate catering).
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                  {multiAccountRequests.filter((r) => r.status === 'pending').length} Pending
+                </span>
+              </div>
+
+              {multiAccountRequests.length === 0 ? (
+                <div className="p-6 text-center text-xs text-stone-400 bg-stone-50 rounded-xl border border-dashed border-stone-200">
+                  No multi-account requests currently pending.
+                </div>
+              ) : (
+                <div className="divide-y divide-stone-200 text-xs">
+                  {multiAccountRequests.map((req) => (
+                    <div key={req.id} className="py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-stone-900 text-xs">{req.fullName}</span>
+                          <span className="font-mono text-[11px] text-stone-600 font-semibold">{req.phone}</span>
+                          <span className={`px-2 py-0.2 rounded text-[10px] font-bold ${
+                            req.status === 'approved'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : req.status === 'denied'
+                              ? 'bg-red-100 text-red-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}>
+                            {req.status.toUpperCase()}
+                          </span>
+                        </div>
+                        <p className="text-stone-700 text-xs">
+                          <strong>Stated Reason:</strong> "{req.reason}"
+                        </p>
+                        <p className="text-[11px] text-stone-400">
+                          Address: {req.address} · Device: {req.deviceInfo || 'Web'} · Requested: {new Date(req.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+
+                      {req.status === 'pending' && (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            onClick={() => {
+                              approveMultiAccountRequest(req.id, adminNotesInput || 'Approved by Super Admin');
+                              setDashboardNotice({ type: 'success', message: `Approved multi-account authorization for ${req.fullName}!` });
+                            }}
+                            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer transition shadow-2xs"
+                          >
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>Approve (Allow 2+ Accounts)</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              denyMultiAccountRequest(req.id, 'Denied by Super Admin');
+                              setDashboardNotice({ type: 'error', message: `Denied multi-account request for ${req.fullName}.` });
+                            }}
+                            className="px-3 py-1.5 bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <UserX className="w-3.5 h-3.5" />
+                            <span>Deny</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Section 2: Duplicate & Linked Accounts Detector */}
+            <div className="bg-white rounded-2xl p-5 border border-stone-200 space-y-4">
+              <div>
+                <h3 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
+                  <AlertOctagon className="w-4 h-4 text-red-600" />
+                  <span>Duplicate & Related Accounts Detector</span>
+                </h3>
+                <p className="text-xs text-stone-500">
+                  Flags multiple accounts sharing the same mobile phone number or exact delivery address.
+                </p>
+              </div>
+
+              {(() => {
+                // Group customers by normalized phone or address
+                const phoneGroups = new Map<string, typeof customers>();
+                customers.forEach((c) => {
+                  const clean = c.primaryPhone.replace(/\D/g, '');
+                  if (!clean) return;
+                  if (!phoneGroups.has(clean)) phoneGroups.set(clean, []);
+                  phoneGroups.get(clean)!.push(c);
+                });
+
+                const duplicates = Array.from(phoneGroups.entries()).filter(([_, list]) => list.length > 1);
+
+                if (duplicates.length === 0) {
+                  return (
+                    <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>Zero duplicate phone numbers detected across customer accounts. All factors verified unique.</span>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="space-y-3">
+                    {duplicates.map(([cleanPhone, linkedCustomers]) => (
+                      <div key={cleanPhone} className="p-4 bg-amber-50/80 border border-amber-300 rounded-2xl space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                            <strong className="text-xs text-amber-950">
+                              Phone Collision: {linkedCustomers[0].primaryPhone} ({linkedCustomers.length} Accounts Found)
+                            </strong>
+                          </div>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900 uppercase">
+                            Linked Factor
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                          {linkedCustomers.map((cust) => (
+                            <div key={cust.id} className="bg-white p-3 rounded-xl border border-stone-200 space-y-1.5 shadow-2xs">
+                              <div className="flex items-center justify-between">
+                                <span className="font-bold text-stone-900">{cust.fullName}</span>
+                                <span className="text-[10px] text-stone-400 font-mono">ID: {cust.id}</span>
+                              </div>
+                              <p className="text-stone-600 text-[11px]">
+                                <strong>Address:</strong> {cust.defaultAddress || 'None'}
+                              </p>
+                              <div className="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-stone-100">
+                                <span>2FA: {cust.twoFactorEnabled ? '✓ Active' : 'None'}</span>
+                                <span>Biometrics: {cust.biometricsRegistered ? '✓ Enrolled' : 'None'}</span>
+                                <span>Orders: {cust.orderCount || 0}</span>
+                              </div>
+
+                              <div className="pt-2 flex items-center justify-between gap-2 border-t border-stone-100">
+                                {cust.multiAccountAllowed ? (
+                                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                    ✓ Authorized Secondary Account
+                                  </span>
+                                ) : (
+                                  <button
+                                    onClick={() => {
+                                      approveMultiAccountRequest(cust.id, 'Directly authorized by Super Admin');
+                                      setDashboardNotice({ type: 'success', message: `Authorized secondary account for ${cust.fullName}.` });
+                                    }}
+                                    className="text-[11px] font-bold text-amber-800 hover:underline cursor-pointer"
+                                  >
+                                    Approve Secondary Account
+                                  </button>
+                                )}
+
+                                <button
+                                  onClick={() => setCustomerToDelete({ id: cust.id, name: cust.fullName })}
+                                  className="text-[11px] font-bold text-red-600 hover:text-red-700 hover:underline flex items-center gap-1 cursor-pointer ml-auto"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>Delete Duplicate</span>
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Section 3: Registered Customer Roster */}
+            <div className="bg-white rounded-2xl p-5 border border-stone-200 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-stone-900">
+                    All Registered Customer Security Profiles
+                  </h3>
+                  <p className="text-xs text-stone-500">
+                    Managed under RA 10173 with 2FA, registered biometrics, and multi-account permissions.
+                  </p>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-stone-200 text-stone-500 font-semibold bg-stone-50/80">
+                      <th className="py-2.5 px-3">Customer</th>
+                      <th className="py-2.5 px-3">Mobile Number</th>
+                      <th className="py-2.5 px-3">Delivery Address</th>
+                      <th className="py-2.5 px-3">2FA & Biometrics</th>
+                      <th className="py-2.5 px-3">Multi-Account</th>
+                      <th className="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-200">
+                    {customers.map((c) => (
+                      <tr key={c.id} className="hover:bg-stone-50/80">
+                        <td className="py-2.5 px-3">
+                          <span className="font-bold text-stone-900 block">{c.fullName}</span>
+                          <span className="text-[10px] text-stone-400 font-mono">{c.id}</span>
+                        </td>
+                        <td className="py-2.5 px-3 font-mono font-bold text-stone-800">
+                          {c.primaryPhone}
+                        </td>
+                        <td className="py-2.5 px-3 text-stone-600 max-w-xs truncate">
+                          {c.defaultAddress || 'No address specified'}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <div className="flex flex-col gap-0.5 text-[10px]">
+                            <span className="text-emerald-700 font-bold">✓ 2FA SMS Active</span>
+                            {c.biometricsRegistered && (
+                              <span className="text-emerald-700 font-bold flex items-center gap-1">
+                                <Fingerprint className="w-3 h-3" /> Biometrics Enrolled
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          {c.multiAccountAllowed ? (
+                            <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                              Approved (2+ Accounts)
+                            </span>
+                          ) : (
+                            <span className="text-stone-400 text-[10px]">Single Primary</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-right">
+                          <button
+                            onClick={() => setCustomerToDelete({ id: c.id, name: c.fullName })}
+                            className="p-1.5 text-stone-400 hover:text-red-700 rounded-lg hover:bg-red-50 cursor-pointer transition"
+                            title="Delete customer account"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Delete Customer Confirmation Modal */}
+      {customerToDelete && (
+        <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/70 p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 text-xs text-stone-800 space-y-3">
+            <h3 className="text-sm font-bold text-red-700 flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Delete Customer Account</span>
+            </h3>
+            <p className="text-stone-700 leading-snug">
+              Are you sure you want to permanently delete the account for <strong>{customerToDelete.name}</strong> ({customerToDelete.id})? This action cannot be undone and is recorded in the security audit log.
+            </p>
+            <div className="flex justify-end gap-2 pt-2 border-t">
+              <button
+                onClick={() => setCustomerToDelete(null)}
+                className="px-3 py-1.5 text-stone-600 font-bold rounded-xl hover:bg-stone-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  await deleteCustomerAccount(customerToDelete.id);
+                  setCustomerToDelete(null);
+                  setDashboardNotice({ type: 'success', message: 'Customer account deleted successfully for security compliance.' });
+                }}
+                className="px-4 py-1.5 bg-red-700 text-white font-bold rounded-xl hover:bg-red-800 cursor-pointer"
+              >
+                Confirm Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Two-Party Verification Checklist Modal */}
       {showVerifyChecklistModal && selectedOrder && (

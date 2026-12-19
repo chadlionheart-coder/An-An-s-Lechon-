@@ -157,6 +157,26 @@
         "timestamp": { "type": "string" }
       },
       "required": ["staffId", "action", "targetEntity", "timestamp"]
+    },
+    "MultiAccountRequest": {
+      "title": "MultiAccountRequest",
+      "description": "Customer request for multi-account approval submitted to Super Admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "maxLength": 128 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "address": { "type": "string", "maxLength": 256 },
+        "reason": { "type": "string", "maxLength": 512 },
+        "status": { "type": "string", "enum": ["pending", "approved", "denied"] },
+        "deviceInfo": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string" },
+        "adminNotes": { "type": "string", "maxLength": 512 }
+      },
+      "required": ["fullName", "phone", "reason", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -191,6 +211,10 @@
     "/auditLogs/{auditId}": {
       "schema": { "$ref": "AuditLog" },
       "description": "Audit trail for sensitive operational actions"
+    },
+    "/multiAccountRequests/{requestId}": {
+      "schema": { "$ref": "MultiAccountRequest" },
+      "description": "Secondary account approval requests managed by Super Admin"
     }
   }
 }

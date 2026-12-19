@@ -130,3 +130,4 @@ Before making any future modifications, the engineer MUST:
 | 2026-12-18 | Established single-page landing layout and removed `section#menu-and-ordering` | Landing Layout | `App.tsx` | Approved | `compile_applet`, `lint_applet` | Verified |
 | 2026-12-18 | Decluttered top navigation header and aligned with 3-zone contract | Layout / Header | `Navbar.tsx` | Approved | `compile_applet`, `lint_applet` | Verified |
 | 2026-12-19 | Established canonical baseline and compartmentalization protection governance | Project Governance | `AGENTS.md` | Requested | `compile_applet`, `lint_applet` | **BASELINE LOCKED** |
+| 2026-12-19 | Implemented 2FA SMS OTP registration, phone biometrics, duplicate account detection, and Super Admin multi-account approval & deletion | Security & Auth | `AuthContext.tsx`, `AuthModal.tsx`, `StaffOperationsDashboard.tsx`, `types/index.ts`, `firestore.rules` | Requested | `compile_applet`, `lint_applet`, `DeployRules` | **VERIFIED** |

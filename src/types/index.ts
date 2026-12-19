@@ -156,6 +156,37 @@ export interface CustomerProfile {
   loyaltyNotes?: string;
   orderCount: number;
   createdAt: string;
+
+  // Security & Two-Factor Authentication (2FA)
+  twoFactorEnabled?: boolean;
+  twoFactorVerifiedAt?: string;
+  biometricsRegistered?: boolean;
+  biometricConsent?: boolean;
+  biometricRegisteredAt?: string;
+  registrationDevice?: 'mobile' | 'desktop' | 'tablet';
+  accountStatus?: 'active' | 'suspended' | 'pending_approval';
+
+  // Multi-Account Management
+  multiAccountAllowed?: boolean; // When true, Super Admin approved multiple accounts
+  multiAccountApprovedBy?: string;
+  multiAccountApprovedAt?: string;
+  multiAccountNotes?: string;
+  linkedAccountId?: string;
+}
+
+export interface MultiAccountRequest {
+  id: string;
+  customerId?: string;
+  fullName: string;
+  phone: string;
+  address: string;
+  reason: string;
+  status: 'pending' | 'approved' | 'denied';
+  deviceInfo?: string;
+  createdAt: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  adminNotes?: string;
 }
 
 export type UserRole = 'customer' | 'operations_manager' | 'super_admin';

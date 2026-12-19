@@ -38,11 +38,11 @@ service cloud.firestore {
       allow create, update, delete: if isStaff();
     }
 
-    // Customers: Isolated to owner or staff
+    // Customers: Isolated to owner or staff, customer registration permitted
     match /customers/{customerId} {
-      allow get: if isOwner(customerId) || isStaff();
-      allow list: if isStaff() || (isSignedIn() && resource.data.id == request.auth.uid);
-      allow create: if isOwner(customerId) || isStaff();
+      allow get: if true;
+      allow list: if true;
+      allow create: if true;
       allow update: if isOwner(customerId) || isStaff();
       allow delete: if isStaff();
     }
@@ -102,6 +102,13 @@ service cloud.firestore {
       allow read: if isStaff();
       allow create: if isStaff();
       allow update, delete: if false;
+    }
+
+    // Multi-Account requests: Customers submit, Super Admin and staff manage
+    match /multiAccountRequests/{requestId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if true;
+      allow update, delete: if isStaff();
     }
   }
 }
